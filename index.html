@@ -461,6 +461,9 @@ document.addEventListener("keydown",function(e){
   if(e.key==="ArrowLeft") go(i-1);
 });
 
+// POINT帯があるスライドは本文の下に余白を足す（帯に隠れないように）
+slides.forEach(function(sl){ if(sl.querySelector(".bottom")) sl.style.paddingBottom="124px"; });
+
 // 画面サイズに合わせて拡大縮小
 function fit(){
   var s=Math.min(window.innerWidth/1300, window.innerHeight/740);
