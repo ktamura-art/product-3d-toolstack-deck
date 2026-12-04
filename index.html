@@ -81,9 +81,9 @@
   .split{display:grid;grid-template-columns:1.05fr .95fr;gap:22px;flex:1;min-height:0}
   .split.wideL{grid-template-columns:1.35fr .65fr}
   .pane{min-height:0;display:flex;flex-direction:column}
-  .live{border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,#e8edf6 0%,#c3cddf 70%,#aebbd2 100%);flex:1;position:relative;overflow:hidden}
+  .live{border:1px solid var(--line);border-radius:12px;background:radial-gradient(120% 90% at 50% 18%, #8e9bb4 0%, #5d6a83 45%, #39455c 100%);flex:1;position:relative;overflow:hidden}
   .live canvas{display:block;width:100%;height:100%}
-  .live .cap{position:absolute;left:14px;top:12px;font-size:12px;color:var(--sub);background:rgba(255,255,255,.85);padding:5px 11px;border-radius:7px;border:1px solid var(--line)}
+  .live .cap{position:absolute;left:14px;top:12px;font-size:12px;color:#eef2f8;background:rgba(18,24,36,.45);padding:5px 11px;border-radius:7px;border:1px solid rgba(255,255,255,.22);z-index:2}
 
   table.t{width:100%;border-collapse:collapse;font-size:13.5px}
   table.t th{background:var(--navy);color:#fff;text-align:left;padding:10px 12px;font-weight:700;font-size:12.5px}
@@ -226,7 +226,7 @@
     <div class="rule"></div>
     <div class="split wideL">
       <div class="pane">
-        <div class="code sm" data-copy style="flex:1">&lt;<span class="kw">script</span> src=<span class="st">"https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"</span>&gt;&lt;/<span class="kw">script</span>&gt;
+        <div class="code xs" data-copy style="flex:1">&lt;<span class="kw">script</span> src=<span class="st">"https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"</span>&gt;&lt;/<span class="kw">script</span>&gt;
 &lt;<span class="kw">canvas</span> id=<span class="st">"c"</span>&gt;&lt;/<span class="kw">canvas</span>&gt;
 &lt;<span class="kw">script</span>&gt;
 <span class="cm">// 舞台・カメラ・描画装置</span>
@@ -592,7 +592,7 @@ var m1=miniScene("cv1",{dist:34,look:1.6,build:function(g){
   pl.rotation.x=-Math.PI/2; pl.position.y=H-K+lidH+.012; g.add(pl);
 }});
 
-var m2=miniScene("cv2",{dist:22,look:0,build:function(g){
+var m2=miniScene("cv2",{dist:27,look:0,build:function(g){
   g.add(new THREE.Mesh(new THREE.BoxGeometry(10,3,8),paperMat(0xf3f1ec)));
 }});
 
