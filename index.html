@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>商品360°ビューアを自社で作るには｜必要なツールと手順</title>
+<style>
+  :root{
+    --navy:#1a2f5a; --navy2:#2a4680; --accent:#f39c12; --accent2:#e67e22;
+    --ink:#1b1f27; --sub:#5f6775; --line:#dde2ea; --bg:#eef1f6;
+    --good:#1e8e3e; --red:#d93025; --code:#11161f;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Meiryo",sans-serif;
+    background:#0f1420; color:var(--ink); overflow:hidden;
+    display:flex;align-items:center;justify-content:center;
+  }
+  #wrap{position:relative;width:1280px;height:720px;transform-origin:center center}
+  .slide{
+    position:absolute;inset:0;background:#fff;border-radius:6px;overflow:hidden;
+    display:none;flex-direction:column;padding:42px 54px 64px;
+  }
+  .slide.on{display:flex;animation:fade .28s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  h2{font-size:30px;color:var(--navy);font-weight:700;letter-spacing:-.01em}
+  .lead{font-size:15px;color:var(--sub);margin-top:9px;line-height:1.65}
+  .rule{height:3px;background:linear-gradient(90deg,var(--navy),var(--accent));width:72px;margin:16px 0 22px;border-radius:2px}
+
+  /* cover */
+  .cover{background:linear-gradient(135deg,#16284d 0%,#294577 55%,#35558c 100%);color:#fff;justify-content:center;padding:0 80px}
+  .cover .kicker{font-size:14px;letter-spacing:.22em;color:#9fb6da;font-weight:700}
+  .cover h1{font-size:50px;font-weight:700;line-height:1.26;margin:16px 0 20px}
+  .cover p{font-size:17px;color:#cfdcf0;line-height:1.85}
+  .cover .pill{display:inline-block;margin-top:28px;background:var(--accent);color:#fff;font-size:14px;font-weight:700;padding:10px 22px;border-radius:999px}
+
+  /* generic blocks */
+  .cards{display:grid;gap:16px;flex:1}
+  .c3{grid-template-columns:repeat(3,1fr)}
+  .c2{grid-template-columns:1fr 1fr}
+  .card{border:1px solid var(--line);border-radius:12px;padding:20px 22px;background:#fff;display:flex;flex-direction:column}
+  .card .num{width:30px;height:30px;border-radius:8px;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;margin-bottom:12px}
+  .card h3{font-size:18px;color:var(--navy);margin-bottom:8px}
+  .card p{font-size:13.5px;color:var(--ink);line-height:1.8}
+  .card .meta{margin-top:auto;padding-top:12px;font-size:12px;color:var(--sub);border-top:1px dashed var(--line)}
+  .tag{display:inline-block;font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:999px;margin-right:6px}
+  .t-free{background:#e4f5e4;color:#0a7d0a}
+  .t-paid{background:#fdf0dd;color:#9a6200}
+  .t-opt{background:#eef1f6;color:var(--sub)}
+
+  /* steps */
+  .steps{display:flex;gap:10px;align-items:stretch;flex:1}
+  .step{flex:1;border:1px solid var(--line);border-radius:12px;padding:18px 16px;display:flex;flex-direction:column;background:#fff}
+  .step .n{font-size:12px;font-weight:700;color:var(--accent2);letter-spacing:.1em;margin-bottom:8px}
+  .step h4{font-size:16px;color:var(--navy);margin-bottom:8px;line-height:1.4}
+  .step p{font-size:12.5px;color:var(--sub);line-height:1.75}
+
+  /* code */
+  .code{
+    background:var(--code);color:#e7edf7;border-radius:10px;padding:16px 18px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;
+    line-height:1.85;position:relative;overflow:auto;white-space:pre;
+  }
+  .code.sm{font-size:11.5px;line-height:1.7}
+  .code .cm{color:#7f93b5}
+  .code .st{color:#9ae6b4}
+  .code .kw{color:#9fc6ff}
+  .copy{
+    position:absolute;top:10px;right:10px;background:rgba(255,255,255,.12);color:#fff;
+    border:1px solid rgba(255,255,255,.22);border-radius:7px;padding:6px 13px;font-size:12px;
+    cursor:pointer;font-family:inherit;
+  }
+  .copy:hover{background:rgba(255,255,255,.22)}
+  .copy.done{background:var(--good);border-color:var(--good)}
+
+  .split{display:grid;grid-template-columns:1.05fr .95fr;gap:22px;flex:1;min-height:0}
+  .split.wideL{grid-template-columns:1.35fr .65fr}
+  .pane{min-height:0;display:flex;flex-direction:column}
+  .live{border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,#f8fafd,#e6ebf3);flex:1;position:relative;overflow:hidden}
+  .live canvas{display:block;width:100%;height:100%}
+  .live .cap{position:absolute;left:14px;top:12px;font-size:12px;color:var(--sub);background:rgba(255,255,255,.85);padding:5px 11px;border-radius:7px;border:1px solid var(--line)}
+
+  table.t{width:100%;border-collapse:collapse;font-size:13.5px}
+  table.t th{background:var(--navy);color:#fff;text-align:left;padding:10px 12px;font-weight:700;font-size:12.5px}
+  table.t td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  table.t tr:nth-child(even) td{background:#f8fafc}
+
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;margin-bottom:16px}
+  .seg button{font-family:inherit;font-size:13.5px;padding:10px 22px;border:none;background:#fff;color:var(--sub);cursor:pointer}
+  .seg button[aria-pressed="true"]{background:var(--navy);color:#fff;font-weight:700}
+
+  ul.ck{list-style:none;font-size:14px;line-height:2.15}
+  ul.ck li{display:flex;gap:11px;align-items:flex-start;padding:7px 0;border-bottom:1px dashed var(--line);cursor:pointer}
+  ul.ck .bx{width:21px;height:21px;border:2px solid var(--navy);border-radius:5px;flex:none;margin-top:4px;display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff;font-weight:700}
+  ul.ck li[data-on="1"] .bx{background:var(--good);border-color:var(--good)}
+  ul.ck li[data-on="1"] .lb{color:var(--sub);text-decoration:line-through}
+  ul.ck .lb{font-size:14px;line-height:1.65}
+  ul.ck .lb small{display:block;font-size:12px;color:var(--sub);text-decoration:none!important}
+
+  .pits{display:grid;grid-template-columns:1fr 1fr;gap:14px;flex:1}
+  .pit{border:1px solid #f0d9d6;background:#fffaf9;border-radius:12px;padding:16px 18px}
+  .pit h4{font-size:15px;color:var(--red);margin-bottom:7px}
+  .pit p{font-size:12.5px;line-height:1.8;color:var(--ink)}
+  .pit .fix{margin-top:9px;padding-top:9px;border-top:1px dashed #f0d9d6;font-size:12.5px;color:var(--good);line-height:1.75}
+
+  .bottom{position:absolute;left:54px;right:54px;bottom:40px;background:#eef3fb;border-left:4px solid var(--accent);
+    padding:13px 18px;border-radius:0 9px 9px 0;font-size:14px;color:var(--navy);font-weight:700;line-height:1.6}
+
+  /* chrome */
+  #bar{position:absolute;left:0;top:0;height:4px;background:linear-gradient(90deg,var(--navy),var(--accent));border-radius:6px 0 0 0;transition:width .25s;z-index:5}
+  #nav{position:absolute;right:22px;bottom:16px;display:flex;align-items:center;gap:10px;z-index:6}
+  #nav button{width:36px;height:36px;border-radius:9px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:15px;color:var(--navy)}
+  #nav button:disabled{opacity:.35;cursor:default}
+  #pg{font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums;min-width:50px;text-align:center}
+  #dots{position:absolute;left:54px;bottom:24px;display:flex;gap:6px;z-index:6}
+  #dots i{width:7px;height:7px;border-radius:50%;background:#cbd4e2;cursor:pointer;display:block}
+  #dots i.on{background:var(--navy);width:20px;border-radius:4px}
+  .foot{position:absolute;left:54px;bottom:46px;font-size:11px;color:#9aa3b2}
+  #hintbar{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);color:#8fa0bd;font-size:12px;z-index:9}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="bar"></div>
+
+  <!-- 1 -->
+  <section class="slide cover on">
+    <div class="kicker">PRODUCT 360° VIEWER</div>
+    <h1>商品360°ビューアを<br>自社で作るには</h1>
+    <p>必要なツールは3つだけです。<br>この資料のとおりに進めれば、御社の環境で同じものを作れます。</p>
+    <div class="pill">必要なツールと手順・つまずきどころまで</div>
+  </section>
+
+  <!-- 2 -->
+  <section class="slide">
+    <h2>作るもの</h2>
+    <p class="lead">寸法・紙・箔押しを入力すると、その場で立体ができて360°回せる画面です。写真は1枚も使いません。</p>
+    <div class="rule"></div>
+    <div class="split">
+      <div class="pane">
+        <table class="t">
+          <tr><th style="width:34%">できること</th><th>中身</th></tr>
+          <tr><td>立体で回して見せる</td><td>ドラッグで360°、ホイールで拡大縮小</td></tr>
+          <tr><td>寸法を変える</td><td>W・D・H・かぶせを入れると形が作り直される</td></tr>
+          <tr><td>紙を変える</td><td>色と光沢をその場で切り替え</td></tr>
+          <tr><td>箔押しを入れる</td><td>お客様のブランド名を打ち込んで天面に表示</td></tr>
+          <tr><td>フタを開ける</td><td>中身の見え方まで見せられる</td></tr>
+        </table>
+        <div style="margin-top:16px;font-size:13px;color:var(--sub);line-height:1.85">
+          写真を使わないので、<b style="color:var(--ink)">まだ作っていない箱</b>でも商談中に見せられます。<br>
+          見積依頼で入力する寸法が、そのままこの画面の入力になります。
+        </div>
+      </div>
+      <div class="pane">
+        <div class="live"><div class="cap">実際に動いています（ドラッグで回ります）</div><canvas id="cv1"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="slide">
+    <h2>必要なツールは3つだけ</h2>
+    <p class="lead">3Dの専門ソフトも、撮影機材も要りません。</p>
+    <div class="rule"></div>
+    <div class="cards c3">
+      <div class="card">
+        <div class="num">1</div>
+        <h3>Claude Code</h3>
+        <p>コードを書いて、実際に動かすところまでを担当します。<br>「こういう画面を作って」と日本語で伝えると、ファイルを作って動かしてくれます。</p>
+        <div class="meta"><span class="tag t-paid">有料プランが必要</span>公式サイトからインストール</div>
+      </div>
+      <div class="card">
+        <div class="num">2</div>
+        <h3>Three.js</h3>
+        <p>ブラウザで立体を描くための部品集です。<br>インストールは不要で、HTMLに1行書くだけで使えます。</p>
+        <div class="meta"><span class="tag t-free">無料・MITライセンス</span>公式リポジトリで確認済み</div>
+      </div>
+      <div class="card">
+        <div class="num">3</div>
+        <h3>置き場所</h3>
+        <p>できた画面を営業担当が開けるようにする場所です。<br>社内サーバー、既存サイトの一部、無料のホスティングのいずれでも構いません。</p>
+        <div class="meta"><span class="tag t-free">無料枠あり</span>社内限定での公開も可能</div>
+      </div>
+    </div>
+    <div class="bottom">追加のライセンス費用がかからないのは Three.js と置き場所。費用がかかるのは Claude Code だけです。</div>
+  </section>
+
+  <!-- 4 -->
+  <section class="slide">
+    <h2>進め方は5ステップ</h2>
+    <p class="lead">慣れた方なら半日、初めてでも数日で最初の1つが動きます。</p>
+    <div class="rule"></div>
+    <div class="steps">
+      <div class="step"><div class="n">STEP 1</div><h4>Claude Code を入れる</h4><p>公式のコマンドを1行貼るだけです。次のページにそのまま載せています。</p></div>
+      <div class="step"><div class="n">STEP 2</div><h4>Three.js を読み込む</h4><p>HTMLに1行書くだけ。ダウンロードもインストールも不要です。</p></div>
+      <div class="step"><div class="n">STEP 3</div><h4>指示を出す</h4><p>用意した指示文を貼り付けます。最初の画面はここで出来上がります。</p></div>
+      <div class="step"><div class="n">STEP 4</div><h4>見て直す</h4><p>ブラウザで開いて、気になる所を日本語で伝えて直していきます。</p></div>
+      <div class="step"><div class="n">STEP 5</div><h4>置いて共有する</h4><p>営業担当がタブレットで開けるところに置きます。</p></div>
+    </div>
+    <div class="bottom">いちばん時間がかかるのは STEP 4。思いどおりの見た目になるまで直す工程です。</div>
+  </section>
+
+  <!-- 5 -->
+  <section class="slide">
+    <h2>STEP 1　Claude Code を入れる</h2>
+    <p class="lead">ターミナル（Windowsは PowerShell）に貼り付けて実行します。</p>
+    <div class="rule"></div>
+    <div style="font-size:13px;color:var(--sub);margin-bottom:8px;font-weight:700">macOS ／ Linux</div>
+    <div class="code" data-copy>curl -fsSL https://claude.ai/install.sh | bash</div>
+    <div style="font-size:13px;color:var(--sub);margin:18px 0 8px;font-weight:700">Windows（PowerShell）</div>
+    <div class="code" data-copy>irm https://claude.ai/install.ps1 | iex</div>
+    <div style="font-size:13px;color:var(--sub);margin:18px 0 8px;font-weight:700">入ったかどうかの確認</div>
+    <div class="code" data-copy>claude --version</div>
+    <div class="bottom">ターミナルに抵抗がある場合は、デスクトップアプリ版を入れれば同じことができます。</div>
+  </section>
+
+  <!-- 6 -->
+  <section class="slide">
+    <h2>STEP 2　Three.js を読み込む</h2>
+    <p class="lead">右の立体は、左のコードだけで動いています。この分量です。</p>
+    <div class="rule"></div>
+    <div class="split wideL">
+      <div class="pane">
+        <div class="code sm" data-copy style="flex:1">&lt;<span class="kw">script</span> src=<span class="st">"https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"</span>&gt;&lt;/<span class="kw">script</span>&gt;
+&lt;<span class="kw">canvas</span> id=<span class="st">"c"</span>&gt;&lt;/<span class="kw">canvas</span>&gt;
+&lt;<span class="kw">script</span>&gt;
+<span class="cm">// 舞台・カメラ・描画装置</span>
+<span class="kw">const</span> scene  = <span class="kw">new</span> THREE.Scene();
+<span class="kw">const</span> camera = <span class="kw">new</span> THREE.PerspectiveCamera(35, 16/9, .1, 100);
+<span class="kw">const</span> r = <span class="kw">new</span> THREE.WebGLRenderer({canvas:c, antialias:<span class="kw">true</span>, alpha:<span class="kw">true</span>});
+
+<span class="cm">// 箱をひとつ置く（幅・高さ・奥行）</span>
+<span class="kw">const</span> box = <span class="kw">new</span> THREE.Mesh(
+  <span class="kw">new</span> THREE.BoxGeometry(10, 3, 8),
+  <span class="kw">new</span> THREE.MeshStandardMaterial({color:<span class="st">0xf3f1ec</span>, roughness:.85})
+);
+scene.add(box);
+
+<span class="cm">// 明かり</span>
+scene.add(<span class="kw">new</span> THREE.HemisphereLight(<span class="st">0xffffff</span>, <span class="st">0xbbbbbb</span>, .9));
+<span class="kw">const</span> key = <span class="kw">new</span> THREE.DirectionalLight(<span class="st">0xffffff</span>, .8);
+key.position.set(8, 12, 10); scene.add(key);
+
+camera.position.set(0, 7, 18); camera.lookAt(0, 0, 0);
+
+<span class="cm">// 毎コマ少し回して描き直す</span>
+(<span class="kw">function</span> loop(){
+  requestAnimationFrame(loop);
+  box.rotation.y += .006;
+  r.render(scene, camera);
+})();
+&lt;/<span class="kw">script</span>&gt;</div>
+      </div>
+      <div class="pane">
+        <div class="live"><div class="cap">左のコードの実行結果</div><canvas id="cv2"></canvas></div>
+        <div style="margin-top:12px;font-size:12.5px;color:var(--sub);line-height:1.8">
+          この箱の数字を入力欄とつなげば、<b style="color:var(--ink)">寸法を変えると形が変わる</b>画面になります。
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section class="slide">
+    <h2>STEP 3　Claude Code に出す指示</h2>
+    <p class="lead">この文章をそのまま貼り付けてください。最初の画面はこれで出来上がります。</p>
+    <div class="rule"></div>
+    <div class="code sm" data-copy style="flex:1">商談中にお客様へ商品を360°回して見せるWebツールを作ってください。
+
+【用途】
+化粧箱・パッケージの営業担当が、タブレットでお客様に完成イメージを立体で見せる。
+まだ製造していない箱を、見積段階で見せられることが最大の目的。
+
+【方式】写真は使わず、Three.js で3Dモデルをその場に生成する。
+
+【画面】左に操作パネル、右に3Dビューの2カラム（スマホ幅では縦積み）
+ 1. 商品の切り替え：貼り箱（フタ身式）／スリーブ箱／革小物
+ 2. 寸法：幅W・奥行D・高さH・かぶせ見え（mm、スライダー）
+ 3. 紙：色見本7色＋光沢スライダー
+ 4. 箔押し：ON/OFF、文字入力、金／銀／黒
+ 5. 3Dビュー：ドラッグで360°回転、ホイールで拡大縮小、自動回転、フタを開ける
+
+【技術】
+ ・単一の index.html。外部依存は Three.js（cdnjs の r128）だけ
+ ・箱は BoxGeometry を寸法から毎回作り直す
+ ・紙の質感は Canvas でノイズを描いて bumpMap に使う（画像ファイルを持たない）
+ ・箔押しは入力文字を Canvas に描き、metalness の高い材質の alphaMap に使う
+ ・ライティングはキー／フィル／リムの3灯＋接地影
+
+【必ず気をつけること】
+ ・ExtrudeGeometry に bevel を付けると表面は厚みの半分より外に出る。
+   箔押しを「厚み/2」に置くと埋もれるので、ベベル分を足した位置に出す
+ ・レイアウト確定前に camera.aspect を決めると縦横比がずれたまま固定される。
+   毎フレーム要素サイズを測り、変わったときだけ更新する
+ ・影のカメラ範囲を広げすぎると接地影が消える。被写体の2倍程度に絞る
+ ・フタと身箱が同色だと境目が見えないので、合わせ目に細い見切り線を入れる
+
+【やらないこと】
+ ・実在ブランドの商品写真・ロゴ・ブランド名を使わない
+ ・画像ファイルを同梱しない（すべてコードで生成する）</div>
+  </section>
+
+  <!-- 8 -->
+  <section class="slide">
+    <h2>STEP 4　見て直す</h2>
+    <p class="lead">ここが一番時間を使う工程です。専門用語は要りません。見たままを伝えます。</p>
+    <div class="rule"></div>
+    <div class="cards c2">
+      <div class="card">
+        <h3>こう伝えると直ります</h3>
+        <p style="line-height:2.1">
+          「箱が大きすぎるので、もう少し引いて全体が入るようにして」<br>
+          「フタと本体の境目が見えないので、線を入れて」<br>
+          「影が濃すぎるのでやわらかくして」<br>
+          「箔押しの文字が小さい。もう少し大きく」<br>
+          「紙の色をもう1色、濃い緑を足して」
+        </p>
+        <div class="meta">直してほしい箇所と、どうなってほしいかの2つを言うのがコツです。</div>
+      </div>
+      <div class="card">
+        <h3>うまくいかないときの伝え方</h3>
+        <p style="line-height:2.1">
+          <b>×</b>「なんか変」<br>
+          <b>○</b>「財布の金文字が表示されない」<br><br>
+          <b>×</b>「直して」<br>
+          <b>○</b>「ブラウザの画面を開いて、どう表示されているか確かめてから直して」
+        </p>
+        <div class="meta">Claude Code は自分でブラウザを開いて確認できます。「確かめてから直して」と言うと精度が上がります。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9 -->
+  <section class="slide">
+    <h2>STEP 5　置いて共有する</h2>
+    <p class="lead">営業担当がタブレットで開ける場所に置きます。3つの選択肢があります。</p>
+    <div class="rule"></div>
+    <table class="t">
+      <tr><th style="width:22%">置き場所</th><th style="width:30%">向いている場合</th><th>補足</th></tr>
+      <tr><td><b>既存の自社サイト</b></td><td>すでにサーバーを借りている</td><td>HTMLを1つ置くだけ。社内用のURLにしておけば外からは見えません</td></tr>
+      <tr><td><b>無料のホスティング</b></td><td>手早く始めたい</td><td>GitHub Pages など。無料枠があります。公開範囲の設定は必ず確認を</td></tr>
+      <tr><td><b>ファイルのまま配る</b></td><td>社外に出したくない</td><td>HTMLファイルをダブルクリックで開けます。ネットに一切出ません</td></tr>
+    </table>
+    <div class="bottom">お客様にURLを送って見てもらうなら上2つ。社内だけで使うなら3つ目でも十分です。</div>
+  </section>
+
+  <!-- 10 -->
+  <section class="slide">
+    <h2>2つの作り方 ― 必要なものが変わります</h2>
+    <p class="lead">切り替えてご覧ください。</p>
+    <div class="rule"></div>
+    <div class="seg" id="segWay">
+      <button data-w="model" aria-pressed="true">3Dモデル方式</button>
+      <button data-w="photo" aria-pressed="false">写真回転方式</button>
+    </div>
+    <div id="wayBody" style="flex:1"></div>
+  </section>
+
+  <!-- 11 -->
+  <section class="slide">
+    <h2>先につまずく場所</h2>
+    <p class="lead">実際に作ったときに時間を取られた4つです。指示文にも入れてあります。</p>
+    <div class="rule"></div>
+    <div class="pits">
+      <div class="pit">
+        <h4>① 箔押しの文字が消える</h4>
+        <p>角を丸めた形（ベベル）を付けると、本体の表面は「厚みの半分」より外側に膨らみます。そこに文字を置くと中に埋もれます。</p>
+        <div class="fix">→ ベベルの厚み分を足した位置に出す</div>
+      </div>
+      <div class="pit">
+        <h4>② 商品が横に伸びて見える</h4>
+        <p>画面の大きさが決まる前に縦横比を設定すると、ずれたまま固定されます。</p>
+        <div class="fix">→ 毎コマ実際のサイズを測り、変わったときだけ更新する</div>
+      </div>
+      <div class="pit">
+        <h4>③ 影が出ない・ぼやける</h4>
+        <p>影を計算する範囲を広く取りすぎると、商品まわりの影が薄れて消えます。</p>
+        <div class="fix">→ 計算範囲を商品サイズの2倍程度まで絞る</div>
+      </div>
+      <div class="pit">
+        <h4>④ フタと本体の境目が見えない</h4>
+        <p>同じ白い紙だと、照明が回り込んで一体の塊に見えます。</p>
+        <div class="fix">→ 合わせ目に細い見切り線を1本入れる</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 12 -->
+  <section class="slide">
+    <h2>発展：見積データとつなぐ</h2>
+    <p class="lead">寸法を手で入れ直さずに、見積依頼の内容からプレビューを出す形にできます。</p>
+    <div class="rule"></div>
+    <div class="cards c3">
+      <div class="card"><div class="num">1</div><h3>見積依頼に入力</h3><p>いつもどおり、寸法・紙・箔押しをシートに入力します。</p><div class="meta">入力の手間は増えません</div></div>
+      <div class="card"><div class="num">2</div><h3>プレビューのURLが出る</h3><p>入力内容を読み取り、その条件のプレビューを開くURLを作ります。</p><div class="meta">GAS で自動生成できます</div></div>
+      <div class="card"><div class="num">3</div><h3>見積書と一緒に送る</h3><p>お客様はリンクを開くだけで、自分の箱を回して確認できます。</p><div class="meta">そのまま商談の材料になります</div></div>
+    </div>
+    <div class="bottom">見積書を作ると、お客様に送れる立体プレビューも一緒に出来上がる ― ここまで来ると他社と差がつきます。</div>
+  </section>
+
+  <!-- 13 -->
+  <section class="slide">
+    <h2>はじめる前のチェックリスト</h2>
+    <p class="lead">クリックでチェックできます（この端末に保存されます）。</p>
+    <div class="rule"></div>
+    <ul class="ck" id="ck">
+      <li data-k="a"><span class="bx">✓</span><span class="lb">触る担当者を決めた<small>1名でかまいません。プログラミング経験は不要です</small></span></li>
+      <li data-k="b"><span class="bx">✓</span><span class="lb">Claude Code の有料プランを用意した<small>この1つだけが費用のかかるツールです</small></span></li>
+      <li data-k="c"><span class="bx">✓</span><span class="lb">作業に使うPCを決めた<small>Mac・Windows どちらでも動きます</small></span></li>
+      <li data-k="d"><span class="bx">✓</span><span class="lb">最初に見せたい商品を1つ選んだ<small>いちばん引き合いの多い箱から始めるのがおすすめです</small></span></li>
+      <li data-k="e"><span class="bx">✓</span><span class="lb">その商品の寸法・紙・加工をメモした<small>見積依頼シートの内容をそのまま使えます</small></span></li>
+      <li data-k="f"><span class="bx">✓</span><span class="lb">置き場所を決めた<small>社内限定か、お客様にURLを送るかで変わります</small></span></li>
+    </ul>
+    <div class="bottom">6つ埋まれば着手できます。最初の1つが動けば、2つ目からはぐっと早くなります。</div>
+  </section>
+
+  <!-- 14 -->
+  <section class="slide">
+    <h2>まとめ</h2>
+    <div class="rule"></div>
+    <div class="cards c3">
+      <div class="card"><h3>要るもの</h3><p style="line-height:2.1">Claude Code<br>Three.js（無料）<br>置き場所（無料枠あり）</p><div class="meta">3Dソフトも撮影機材も不要です</div></div>
+      <div class="card"><h3>要らないもの</h3><p style="line-height:2.1">商品の撮影<br>3Dモデルの外注<br>専用システムの契約<br>画像素材の購入</p><div class="meta">すべてコードで作ります</div></div>
+      <div class="card"><h3>最初の一歩</h3><p style="line-height:2.1">① Claude Code を入れる<br>② 指示文を貼る<br>③ 出てきた画面を直す</p><div class="meta">この資料の STEP 1〜4 のとおりです</div></div>
+    </div>
+    <div class="bottom">まず1つ動かしてみてください。そこから先は、同じやり方で商品を増やしていけます。</div>
+  </section>
+
+  <div class="foot">株式会社デジライズ　｜　本資料のコードとコマンドは実機で動作を確認したものです</div>
+  <div id="dots"></div>
+  <div id="nav"><button id="prev">◀</button><span id="pg"></span><button id="next">▶</button></div>
+</div>
+<div id="hintbar">← → キー／クリックでページ送り</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+"use strict";
+var slides=[].slice.call(document.querySelectorAll(".slide")), i=0;
+var dots=document.getElementById("dots");
+slides.forEach(function(_,n){ var d=document.createElement("i"); d.onclick=function(){go(n);}; dots.appendChild(d); });
+
+function go(n){
+  i=Math.max(0,Math.min(slides.length-1,n));
+  slides.forEach(function(s,k){ s.classList.toggle("on", k===i); });
+  [].forEach.call(dots.children,function(d,k){ d.classList.toggle("on",k===i); });
+  document.getElementById("pg").textContent=(i+1)+" / "+slides.length;
+  document.getElementById("bar").style.width=((i+1)/slides.length*100)+"%";
+  document.getElementById("prev").disabled=(i===0);
+  document.getElementById("next").disabled=(i===slides.length-1);
+}
+document.getElementById("prev").onclick=function(){go(i-1);};
+document.getElementById("next").onclick=function(){go(i+1);};
+document.addEventListener("keydown",function(e){
+  if(e.key==="ArrowRight"||e.key===" ") go(i+1);
+  if(e.key==="ArrowLeft") go(i-1);
+});
+
+// 画面サイズに合わせて拡大縮小
+function fit(){
+  var s=Math.min(window.innerWidth/1300, window.innerHeight/740);
+  document.getElementById("wrap").style.transform="scale("+s+")";
+}
+window.addEventListener("resize",fit); fit();
+
+// コピーボタン
+document.querySelectorAll("[data-copy]").forEach(function(el){
+  var b=document.createElement("button");
+  b.className="copy"; b.textContent="コピー";
+  b.onclick=function(){
+    var t=el.innerText;
+    navigator.clipboard.writeText(t).then(function(){
+      b.textContent="コピーしました"; b.classList.add("done");
+      setTimeout(function(){b.textContent="コピー"; b.classList.remove("done");},1800);
+    }).catch(function(){ b.textContent="コピーできません"; });
+  };
+  el.appendChild(b);
+});
+
+// 方式の切り替え
+var WAYS={
+  model:{
+    rows:[
+      ["Claude Code","必要","画面とコードを作る"],
+      ["Three.js","必要（無料）","ブラウザで立体を描く"],
+      ["置き場所","必要（無料枠あり）","営業担当が開ける場所"],
+      ["撮影機材","不要","写真を使わないため"],
+      ["3Dソフト","不要","寸法から自動で形を作る"],
+      ["商品の実物","不要","まだ無い箱でも見せられる"]
+    ],
+    note:"初期費用がほとんどかからず、まだ存在しない商品を見せられます。質感は実写に一歩譲ります。"
+  },
+  photo:{
+    rows:[
+      ["Claude Code","必要","画面とコードを作る"],
+      ["回転台","必要","24〜36枚を等間隔で撮るため"],
+      ["カメラ","必要","スマホでも可。固定できる三脚が要ります"],
+      ["照明・背景","必要","映り込みと影を一定にするため"],
+      ["画像の書き出し","必要","枚数が多いので軽量化の作業が入ります"],
+      ["商品の実物","必要","撮影するため完成品が要ります"]
+    ],
+    note:"実物の質感と箔の光り方がそのまま出ます。撮影の手間がかかり、商品ごとに撮り直しが要ります。"
+  }
+};
+function renderWay(w){
+  var d=WAYS[w], h='<table class="t"><tr><th style="width:26%">必要なもの</th><th style="width:20%">要否</th><th>理由</th></tr>';
+  d.rows.forEach(function(r){
+    var c = (r[1].indexOf("不要")===0) ? "var(--good)" : "var(--ink)";
+    h+='<tr><td><b>'+r[0]+'</b></td><td style="color:'+c+';font-weight:700">'+r[1]+'</td><td>'+r[2]+'</td></tr>';
+  });
+  h+='</table><div class="bottom" style="position:static;margin-top:18px">'+d.note+'</div>';
+  document.getElementById("wayBody").innerHTML=h;
+}
+renderWay("model");
+[].forEach.call(document.getElementById("segWay").children,function(b){
+  b.onclick=function(){
+    [].forEach.call(b.parentNode.children,function(x){x.setAttribute("aria-pressed","false");});
+    b.setAttribute("aria-pressed","true");
+    renderWay(b.dataset.w);
+  };
+});
+
+// チェックリスト
+var ck=document.getElementById("ck");
+[].forEach.call(ck.children,function(li){
+  var k="t360ck_"+li.dataset.k;
+  try{ if(localStorage.getItem(k)==="1") li.dataset.on="1"; }catch(e){}
+  li.onclick=function(){
+    var on = li.dataset.on==="1" ? "0":"1";
+    li.dataset.on=on;
+    try{ localStorage.setItem(k,on); }catch(e){}
+  };
+});
+
+// ---- ライブ3D ----
+function miniScene(canvasId, opt){
+  if(!window.THREE) return null;
+  var cv=document.getElementById(canvasId);
+  var r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+  r.setPixelRatio(Math.min(devicePixelRatio,2));
+  var sc=new THREE.Scene();
+  var cam=new THREE.PerspectiveCamera(32,16/9,.1,300);
+  sc.add(new THREE.HemisphereLight(0xffffff,0xb9c0cc,.72));
+  sc.add(new THREE.AmbientLight(0xffffff,.3));
+  var key=new THREE.DirectionalLight(0xffffff,.85); key.position.set(14,22,16); sc.add(key);
+  var fill=new THREE.DirectionalLight(0xffffff,.3); fill.position.set(-16,8,10); sc.add(fill);
+  var g=new THREE.Group(); sc.add(g);
+  opt.build(g);
+  var yaw=-0.7,pitch=.32,drag=false,lx=0,ly=0;
+  cv.style.cursor="grab"; cv.style.touchAction="none";
+  cv.addEventListener("pointerdown",function(e){drag=true;lx=e.clientX;ly=e.clientY;cv.setPointerCapture(e.pointerId);});
+  cv.addEventListener("pointermove",function(e){ if(!drag)return;
+    yaw+=(e.clientX-lx)*.009; pitch=Math.max(-.1,Math.min(1.0,pitch+(e.clientY-ly)*.006));
+    lx=e.clientX; ly=e.clientY; });
+  cv.addEventListener("pointerup",function(){drag=false;});
+  var lw=0,lh=0;
+  return {render:function(){
+    var w=cv.clientWidth|0,h=cv.clientHeight|0;
+    if(w<=0||h<=0) return;
+    if(w!==lw||h!==lh){ lw=w;lh=h; r.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix(); }
+    if(!drag) yaw+=.0035;
+    var d=opt.dist;
+    cam.position.set(Math.sin(yaw)*Math.cos(pitch)*d, Math.sin(pitch)*d+.6, Math.cos(yaw)*Math.cos(pitch)*d);
+    cam.lookAt(0,opt.look||0,0);
+    r.render(sc,cam);
+  }};
+}
+
+function paperMat(c){ return new THREE.MeshStandardMaterial({color:c,roughness:.86,metalness:.02}); }
+
+var m1=miniScene("cv1",{dist:34,look:1.6,build:function(g){
+  var W=10,D=8,H=3,K=.5,wall=.12;
+  var body=new THREE.Mesh(new THREE.BoxGeometry(W,H,D),paperMat(0xf3f1ec)); body.position.y=H/2; g.add(body);
+  var lidH=1.2;
+  var lid=new THREE.Mesh(new THREE.BoxGeometry(W+wall*2.2,lidH,D+wall*2.2),paperMat(0xf3f1ec));
+  lid.position.y=H-K+lidH/2; g.add(lid);
+  var seam=new THREE.Mesh(new THREE.BoxGeometry(W+wall*2.3,.035,D+wall*2.3),
+    new THREE.MeshStandardMaterial({color:0x6b6f78,roughness:.95}));
+  seam.position.y=H-K+.02; g.add(seam);
+  // 箔押し
+  var cc=document.createElement("canvas"); cc.width=1024; cc.height=512;
+  var x=cc.getContext("2d"); x.fillStyle="#fff"; x.textAlign="center"; x.textBaseline="middle";
+  x.font="600 130px Georgia, serif"; x.letterSpacing="14px"; x.fillText("BRAND",512,242);
+  x.fillRect(512-170,330,340,5);
+  var pl=new THREE.Mesh(new THREE.PlaneGeometry(6.8,3.4),new THREE.MeshStandardMaterial({
+    color:0xd9b14e,metalness:1,roughness:.22,alphaMap:new THREE.CanvasTexture(cc),transparent:true,depthWrite:false}));
+  pl.rotation.x=-Math.PI/2; pl.position.y=H-K+lidH+.012; g.add(pl);
+}});
+
+var m2=miniScene("cv2",{dist:22,look:0,build:function(g){
+  g.add(new THREE.Mesh(new THREE.BoxGeometry(10,3,8),paperMat(0xf3f1ec)));
+}});
+
+(function loop(){
+  requestAnimationFrame(loop);
+  if(slides[1].classList.contains("on") && m1) m1.render();
+  if(slides[5].classList.contains("on") && m2) m2.render();
+})();
+
+go(0);
+})();
+</script>
+</body>
+</html>
